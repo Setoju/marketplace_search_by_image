@@ -7,35 +7,55 @@ class MarketplaceAggregationService < ApplicationService
   end
 
   def call
-    description = nil
     description = ImageDescriptionService.call(image_blob: image_blob)
+    
+    scraped_items = []
+    failed_providers = []
+    providers_succeeded_count = 0
     scrape_error = nil
-    scraped_items = adapter.call(query: description, limit: 30)
-    if scraped_items.empty?
-      fallback_query = fallback_query_for(description)
-      scraped_items = adapter.call(query: fallback_query, limit: 30) if fallback_query.present?
+
+    adapter_classes.each do |adapter_class|
+      adapter = adapter_class.new
+      provider_name = adapter_name(adapter_class)
+      
+      begin
+        items = adapter.call(query: description, limit: 10)
+        if items.empty?
+          fallback_query = fallback_query_for(description)
+          items = adapter.call(query: fallback_query, limit: 10) if fallback_query.present?
+        end
+
+        if items.any?
+          scraped_items.concat(items)
+          providers_succeeded_count += 1
+        else
+          failed_providers << provider_name
+        end
+      rescue => e
+        scrape_error ||= e.message
+        failed_providers << provider_name
+      end
     end
+
     ranked_items = fallback_ranked(scraped_items)
 
     Rails.logger.info("marketplace_aggregation query=\"#{description}\" scraped=#{scraped_items.size} ranked=#{ranked_items.size}")
 
-    provider_succeeded = scraped_items.any?
-
     {
       query_description: description,
       items: ranked_items,
-      providers_attempted_count: 1,
-      providers_succeeded_count: provider_succeeded ? 1 : 0,
-      failed_providers: provider_succeeded ? [] : ["prom_ua"],
+      providers_attempted_count: adapter_classes.size,
+      providers_succeeded_count: providers_succeeded_count,
+      failed_providers: failed_providers,
       error_message: scrape_error
     }
   rescue => e
     {
       query_description: description,
       items: [],
-      providers_attempted_count: 1,
+      providers_attempted_count: adapter_classes.size,
       providers_succeeded_count: 0,
-      failed_providers: ["prom_ua"],
+      failed_providers: adapter_classes.map { |klass| adapter_name(klass) },
       error_message: e.message
     }
   end
@@ -44,8 +64,14 @@ class MarketplaceAggregationService < ApplicationService
 
   attr_reader :image_blob, :upload_filename
 
-  def adapter
-    @adapter ||= MarketplaceAdapters::PromUaAdapter.new
+  def adapter_classes
+    @adapter_classes ||= Dir[Rails.root.join("app", "services", "marketplace_adapters", "*_adapter.rb")].map do |file|
+      "MarketplaceAdapters::#{File.basename(file, ".rb").camelize}".constantize
+    end
+  end
+
+  def adapter_name(klass)
+    klass.name.demodulize.underscore.sub("_adapter", "")
   end
 
   def fallback_query_for(description)
@@ -57,7 +83,7 @@ class MarketplaceAggregationService < ApplicationService
 
   def fallback_ranked(items)
     Array(items)
-      .first(10)
+      .first(20)
       .each_with_index
       .map { |item, index| item.merge(similarity_score: item[:similarity_score].to_f, rank_position: index + 1) }
   end
