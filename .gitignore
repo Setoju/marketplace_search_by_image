@@ -9,7 +9,11 @@
 
 # Ignore all environment files.
 /.env*
-
+/.github/agents
+/.github/prompts
+/.specify
+/.vscode
+/specs
 # Ignore all logfiles and tempfiles.
 /log/*
 /tmp/*
@@ -29,6 +33,17 @@
 !/tmp/storage/.keep
 
 /public/assets
+
+# Ruby artifacts
+/vendor/bundle
+/coverage
+
+# Universal local artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.idea/
 
 # Ignore master key for decrypting credentials and more.
 /config/master.key
