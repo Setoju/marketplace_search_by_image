@@ -1,0 +1,22 @@
+<article class="result-card" data-marketplace="<%= candidate["marketplace"] %>">
+  <div class="result-head">
+    <span class="badge"><%= candidate["marketplace"] %></span>
+    <span class="rank">#<%= candidate["rank"] %></span>
+  </div>
+
+  <% if candidate["thumbnail_url"].present? %>
+    <img src="<%= candidate["thumbnail_url"] %>" alt="<%= candidate["title"] %> preview" loading="lazy" />
+  <% end %>
+
+  <h3><%= candidate["title"] %></h3>
+
+  <p>Price: <%= candidate["price"] %> <%= candidate["currency"] %></p>
+
+  <%= link_to "Open Listing", candidate["url"],
+    target: "_blank",
+    rel: "noopener",
+    class: "cta secondary",
+    data: {
+      track_url: outbound_clicks_path(request_id: request_id, marketplace: candidate["marketplace"], url: candidate["url"])
+    } %>
+</article>

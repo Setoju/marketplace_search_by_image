@@ -1,0 +1,42 @@
+<main class="search-page">
+  <header class="hero">
+    <h1>Find Similar Products by Image</h1>
+    <p>Upload one image and get ranked matches from Prom.ua.</p>
+  </header>
+
+  <section class="upload-panel">
+    <%= form_with url: image_searches_path, method: :post, multipart: true, local: true, data: { turbo: false } do |f| %>
+      <label for="image">Image (JPEG, PNG, WEBP up to 10 MB)</label>
+      <%= f.file_field :image, required: true, accept: "image/jpeg,image/png,image/webp" %>
+      <%= f.submit "Search Similar Products", class: "cta" %>
+    <% end %>
+  </section>
+
+  <% if @errors.present? %>
+    <section class="feedback error" aria-live="polite">
+      <% @errors.each do |message| %>
+        <p><%= message %></p>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @status == "no_results" %>
+    <section class="feedback neutral" aria-live="polite">
+      <p>No similar products found for this image. Try another angle or higher-quality image.</p>
+    </section>
+  <% end %>
+
+  <% if @results.present? %>
+    <% if @query_description.present? %>
+      <section class="feedback neutral" aria-live="polite">
+        <p>Search query: <strong><%= @query_description %></strong></p>
+      </section>
+    <% end %>
+
+    <section class="results-grid" aria-label="Similar products">
+      <% @results.each do |candidate| %>
+        <%= render partial: "result_card", locals: { candidate: candidate, request_id: @request } %>
+      <% end %>
+    </section>
+  <% end %>
+</main>
