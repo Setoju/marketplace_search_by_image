@@ -1,13 +1,14 @@
 <main class="search-page">
   <header class="hero">
     <h1>Find Similar Products by Image</h1>
-    <p>Upload one image and get ranked matches from Prom.ua.</p>
+    <p>Upload one image and get ranked matches from OLX.ua and Prom.ua.</p>
   </header>
 
   <section class="upload-panel">
     <%= form_with url: image_searches_path, method: :post, multipart: true, local: true, data: { turbo: false } do |f| %>
       <label for="image">Image (JPEG, PNG, WEBP up to 10 MB)</label>
       <%= f.file_field :image, required: true, accept: "image/jpeg,image/png,image/webp" %>
+
       <%= f.submit "Search Similar Products", class: "cta" %>
     <% end %>
   </section>
@@ -33,10 +34,44 @@
       </section>
     <% end %>
 
-    <section class="results-grid" aria-label="Similar products">
+    <section class="results-controls" aria-label="Results filters">
+      <div class="filters-row">
+        <div class="picker-field">
+          <label for="marketplace_filter">Marketplace</label>
+          <%= select_tag :marketplace_filter,
+            options_for_select([
+              ["All marketplaces", "all"],
+              ["Only OLX.ua", "olx"],
+              ["Only Prom.ua", "prom"]
+            ], "all"),
+            id: "marketplace_filter" %>
+        </div>
+
+        <div class="picker-field">
+          <label for="sort_by">Sort by</label>
+          <%= select_tag :sort_by,
+            options_for_select([
+              ["Relevance", "relevance"],
+              ["Price: High to Low", "price_desc"],
+              ["Price: Low to High", "price_asc"]
+            ], "relevance"),
+            id: "sort_by" %>
+        </div>
+      </div>
+    </section>
+
+    <section class="results-grid" aria-label="Similar products" id="results_grid">
       <% @results.each do |candidate| %>
         <%= render partial: "result_card", locals: { candidate: candidate, request_id: @request } %>
       <% end %>
+    </section>
+
+    <section class="feedback neutral hidden" aria-live="polite" id="filtered_empty_state">
+      <p>No items match the selected filter. Try switching marketplace or sorting options.</p>
+    </section>
+  <% elsif @status == "completed" %>
+    <section class="feedback neutral" aria-live="polite">
+      <p>No similar products found for this image. Try another image.</p>
     </section>
   <% end %>
 </main>

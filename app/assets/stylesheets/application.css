@@ -45,6 +45,32 @@ body {
 	gap: 0.75rem;
 }
 
+.filters-row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(180px, 1fr));
+	gap: 0.75rem;
+}
+
+.picker-field {
+	display: grid;
+	gap: 0.35rem;
+}
+
+.picker-field label {
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: #2d3748;
+}
+
+.picker-field select {
+	border: 1px solid #cbd5e0;
+	border-radius: 10px;
+	padding: 0.55rem 0.65rem;
+	font-size: 0.95rem;
+	background: #fff;
+	color: #1a202c;
+}
+
 .cta {
 	background: #0f766e;
 	color: #fff;
@@ -77,6 +103,18 @@ body {
 	background: #ebf8ff;
 	border: 1px solid #90cdf4;
 	color: #2a4365;
+}
+
+.hidden {
+	display: none;
+}
+
+.results-controls {
+	margin-top: 1rem;
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 12px;
+	padding: 0.8rem;
 }
 
 .results-grid {
@@ -119,4 +157,10 @@ body {
 .rank {
 	color: #2d3748;
 	font-weight: 700;
+}
+
+@media (max-width: 700px) {
+	.filters-row {
+		grid-template-columns: 1fr;
+	}
 }
