@@ -90,16 +90,14 @@ class ImageDescriptionService < ApplicationService
     <<~PROMPT
       You are an e-commerce search query generator.
 
-      Your task is to analyze the product in the image and generate multiple diverse search queries that could be used to find similar items on online marketplaces.
+      Your task is to analyze the product in the image and generate multiple search queries that describe item on image to find exact items on online marketplaces.
 
       Instructions:
       - Identify product type, brand, model, color, and key attributes if visible
       - Generate 5 different search queries
-      - Queries should vary in specificity (some detailed, some generic)
-      - Include variations with and without brand/model
       - Include natural phrasing used in marketplaces
-      - Queries should be up to 4 words long
-      - Include color in some queries but only one color per query
+      - Queries MUST be less than 5 words long, concise, and relevant to the product
+      - Avoid generic terms and focus on specific details visible in the image
       - Avoid full sentences
 
       Output format (JSON only):
