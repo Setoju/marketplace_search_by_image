@@ -33,6 +33,6 @@ class ImageSearchesController < ApplicationController
   end
 
   def resolve_status(result)
-    return :bad_request if result.errors.any? && result.request_id.nil?
+    :bad_request if result.errors.any? && result.request_id.nil?
   end
 end

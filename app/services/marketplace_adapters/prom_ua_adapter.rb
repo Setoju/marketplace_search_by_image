@@ -47,6 +47,12 @@ class MarketplaceAdapters::PromUaAdapter < ApplicationService
 
   def parse_items(html:)
     document = Nokogiri::HTML(html)
+
+    if document.at_css('div[data-qaid="warning_panel"]')
+      Rails.logger.info("prom_ua_scrape no results found")
+      return []
+    end
+
     seen_urls = Set.new
     items = []
 
@@ -57,7 +63,7 @@ class MarketplaceAdapters::PromUaAdapter < ApplicationService
 
       container = link.ancestors("li, article, div[data-product-id]").first || link.parent
       price_node = container&.at_css('div[data-qaid="product_price"]')
-      price_value = price_node ? price_node['data-qaprice'] : nil
+      price_value = price_node ? price_node["data-qaprice"] : nil
 
       title = link.text.to_s.squish
       title = link["title"].to_s.squish if title.blank?
@@ -72,7 +78,7 @@ class MarketplaceAdapters::PromUaAdapter < ApplicationService
         thumbnail_url: normalize_image_url(image_url),
         destination_url: destination_url,
         price: price_value&.to_f,
-        currency: price_node&.attr('data-qacurrency'),
+        currency: price_node&.attr("data-qacurrency"),
         source_response_id: Digest::SHA1.hexdigest(destination_url)
       }
       seen_urls << destination_url
@@ -105,8 +111,8 @@ class MarketplaceAdapters::PromUaAdapter < ApplicationService
       next if destination_url.blank?
       next if seen_urls.include?(destination_url)
 
-      context_start = [match.begin(0) - 1000, 0].max
-      context_end = [match.end(0) + 400, normalized_html.length].min
+      context_start = [ match.begin(0) - 1000, 0 ].max
+      context_end = [ match.end(0) + 400, normalized_html.length ].min
       context = normalized_html[context_start...context_end]
       image_url = context.to_s[IMAGE_URL_PATTERN]
 

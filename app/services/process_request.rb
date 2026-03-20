@@ -28,10 +28,10 @@ class ProcessRequest
 
             success_result
         rescue ImageUploadValidationService::ValidationError => e
-            failure_result([e.message], :bad_request)
+            failure_result([ e.message ], :bad_request)
         rescue => e
             handle_failure(e)
-            failure_result(["Search request failed: #{e.message}"], :bad_gateway)
+            failure_result([ "Search request failed: #{e.message}" ], :bad_gateway)
         ensure
             @blob&.purge_later
         end

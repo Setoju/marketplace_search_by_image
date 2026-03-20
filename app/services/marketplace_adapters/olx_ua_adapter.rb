@@ -45,13 +45,20 @@ class MarketplaceAdapters::OlxUaAdapter < ApplicationService
 
   def parse_items(html:)
     document = Nokogiri::HTML(html)
+
+    span = document.at_css('span[data-testid="total-count"]')
+    if span && span.text.strip.include?("0")
+      Rails.logger.info("olx_ua_scrape no results found")
+      return []
+    end
+
     items = []
 
     document.css('div[data-cy="l-card"]').first(10).each do |card|
-      link_node = card.at_css('a[href]')
+      link_node = card.at_css("a[href]")
       next unless link_node
-      
-      destination_url = absolute_url(link_node['href'])
+
+      destination_url = absolute_url(link_node["href"])
       next if destination_url.blank?
 
       title_node = card.at_css('div[data-testid="ad-card-title"] h4')
@@ -59,11 +66,11 @@ class MarketplaceAdapters::OlxUaAdapter < ApplicationService
 
       price_node = card.at_css('p[data-testid="ad-price"]')
       price_text = price_node ? price_node.text.squish : nil
-      price = price_text ? price_text.gsub(/[^\d.]/, '').to_f : nil
+      price = price_text ? price_text.gsub(/[^\d.]/, "").to_f : nil
       currency = price_text&.include?("грн") ? "UAH" : nil
 
-      img_node = card.at_css('img')
-      image_url = img_node ? img_node['src'] : nil
+      img_node = card.at_css("img")
+      image_url = img_node ? img_node["src"] : nil
 
       items << {
         marketplace_code: marketplace_name,

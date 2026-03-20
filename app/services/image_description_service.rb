@@ -1,6 +1,6 @@
 class ImageDescriptionService < ApplicationService
   class Error < StandardError; end
-  
+
   DESCRIPTION_TIMEOUT = 60
 
   def initialize(image_blob:, upload_filename: nil)
@@ -10,7 +10,7 @@ class ImageDescriptionService < ApplicationService
   def call
     description = provider_description
     raise Error, "Vision model returned no description" if description.blank?
-    
+
     JSON.parse(description)["queries"]
   end
 
@@ -35,7 +35,7 @@ class ImageDescriptionService < ApplicationService
   end
 
   def client
-    @client ||= Faraday.new(url: ENV.fetch("IMAGE_DESCRIPTION_API_URL")) do |f| 
+    @client ||= Faraday.new(url: ENV.fetch("IMAGE_DESCRIPTION_API_URL")) do |f|
       f.request :json
       f.response :json, parser_options: { symbolize_names: false }, content_type: /\bjson$/
       f.options.open_timeout = DESCRIPTION_TIMEOUT

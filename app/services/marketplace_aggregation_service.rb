@@ -7,8 +7,8 @@ class MarketplaceAggregationService < ApplicationService
   end
 
   def call
-    queries = ImageDescriptionService.call(image_blob: image_blob)
-    
+    queries = Array(ImageDescriptionService.call(image_blob: image_blob)).first(5)
+
     scraped_items = []
     failed_providers = []
     providers_succeeded = Set.new
@@ -22,13 +22,9 @@ class MarketplaceAggregationService < ApplicationService
         threads << Thread.new do
           adapter = adapter_class.new
           provider_name = adapter_name(adapter_class)
-          
+
           begin
             items = adapter.call(query: query, limit: 10)
-            if items.empty?
-              fallback_query = fallback_query_for(query)
-              items = adapter.call(query: fallback_query, limit: 10) if fallback_query.present?
-            end
 
             mutex.synchronize do
               if items.any?
@@ -52,7 +48,7 @@ class MarketplaceAggregationService < ApplicationService
 
     failed_providers = failed_providers.uniq - providers_succeeded.to_a
     description_summary = queries.join(", ")
-    
+
     # De-duplicate items that might be found by different queries
     unique_items = scraped_items.uniq { |item| item[:url] || item[:id] || item }
     ranked_items = fallback_ranked(unique_items)

@@ -15,7 +15,7 @@ class Rack::Attack
       retry_after_seconds: retry_after
     }.to_json
 
-    [429, { "Content-Type" => "application/json", "Retry-After" => retry_after.to_s }, [body]]
+    [ 429, { "Content-Type" => "application/json", "Retry-After" => retry_after.to_s }, [ body ] ]
   end
 end
 

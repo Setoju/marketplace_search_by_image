@@ -1,6 +1,6 @@
 class ImageUploadValidationService < ApplicationService
   MAX_SIZE_BYTES = 10.megabytes
-  ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"].freeze
+  ALLOWED_TYPES = [ "image/jpeg", "image/png", "image/webp" ].freeze
 
   class ValidationError < StandardError; end
 
