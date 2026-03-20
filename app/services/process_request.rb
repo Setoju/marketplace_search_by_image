@@ -103,8 +103,7 @@ class ProcessRequest
             results: [],
             status: nil,
             query_description: nil,
-            errors: errors,
-            http_status: status
+            errors: errors
         )
     end
 
