@@ -47,7 +47,7 @@ class MarketplaceAdapters::OlxUaAdapter < ApplicationService
     document = Nokogiri::HTML(html)
     items = []
 
-    document.css('div[data-cy="l-card"]').each do |card|
+    document.css('div[data-cy="l-card"]').first(10).each do |card|
       link_node = card.at_css('a[href]')
       next unless link_node
       
@@ -76,7 +76,6 @@ class MarketplaceAdapters::OlxUaAdapter < ApplicationService
         source_response_id: Digest::SHA1.hexdigest(destination_url)
       }
     end
-
     Rails.logger.info("olx_ua_scrape candidates=#{items.size}")
     items
   end
