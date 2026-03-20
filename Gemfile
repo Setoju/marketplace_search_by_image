@@ -29,6 +29,9 @@ gem "solid_queue"
 gem "solid_cable"
 
 gem "dotenv-rails"
+gem "faraday"
+gem "nokogiri"
+gem "rack-attack"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
@@ -59,6 +62,8 @@ group :development do
 end
 
 group :test do
+  gem "minitest", "~> 5.25"
+
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
