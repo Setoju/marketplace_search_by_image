@@ -9,6 +9,11 @@
 
 # Ignore all environment files.
 /.env*
+/.github/agents
+/.github/prompts
+/.specify
+/.vscode
+/specs
 
 # Ignore all logfiles and tempfiles.
 /log/*
