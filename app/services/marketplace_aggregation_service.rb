@@ -7,51 +7,69 @@ class MarketplaceAggregationService < ApplicationService
   end
 
   def call
-    description = ImageDescriptionService.call(image_blob: image_blob)
+    queries = ImageDescriptionService.call(image_blob: image_blob)
     
     scraped_items = []
     failed_providers = []
-    providers_succeeded_count = 0
+    providers_succeeded = Set.new
     scrape_error = nil
+    mutex = Mutex.new
+
+    threads = []
 
     adapter_classes.each do |adapter_class|
-      adapter = adapter_class.new
-      provider_name = adapter_name(adapter_class)
-      
-      begin
-        items = adapter.call(query: description, limit: 10)
-        if items.empty?
-          fallback_query = fallback_query_for(description)
-          items = adapter.call(query: fallback_query, limit: 10) if fallback_query.present?
-        end
+      queries.each do |query|
+        threads << Thread.new do
+          adapter = adapter_class.new
+          provider_name = adapter_name(adapter_class)
+          
+          begin
+            items = adapter.call(query: query, limit: 10)
+            if items.empty?
+              fallback_query = fallback_query_for(query)
+              items = adapter.call(query: fallback_query, limit: 10) if fallback_query.present?
+            end
 
-        if items.any?
-          scraped_items.concat(items)
-          providers_succeeded_count += 1
-        else
-          failed_providers << provider_name
+            mutex.synchronize do
+              if items.any?
+                scraped_items.concat(items)
+                providers_succeeded.add(provider_name)
+              else
+                failed_providers << provider_name
+              end
+            end
+          rescue => e
+            mutex.synchronize do
+              scrape_error ||= e.message
+              failed_providers << provider_name
+            end
+          end
         end
-      rescue => e
-        scrape_error ||= e.message
-        failed_providers << provider_name
       end
     end
 
-    ranked_items = fallback_ranked(scraped_items)
+    threads.each(&:join)
 
-    Rails.logger.info("marketplace_aggregation query=\"#{description}\" scraped=#{scraped_items.size} ranked=#{ranked_items.size}")
+    failed_providers = failed_providers.uniq - providers_succeeded.to_a
+    description_summary = queries.join(", ")
+    
+    # De-duplicate items that might be found by different queries
+    unique_items = scraped_items.uniq { |item| item[:url] || item[:id] || item }
+    ranked_items = fallback_ranked(unique_items)
+
+    Rails.logger.info("marketplace_aggregation queries=\"#{description_summary}\" scraped=#{unique_items.size} ranked=#{ranked_items.size}")
 
     {
-      query_description: description,
+      query_description: description_summary,
       items: ranked_items,
       providers_attempted_count: adapter_classes.size,
-      providers_succeeded_count: providers_succeeded_count,
+      providers_succeeded_count: providers_succeeded.size,
       failed_providers: failed_providers,
       error_message: scrape_error
     }
   rescue => e
     {
-      query_description: description,
+      query_description: defined?(queries) ? queries&.join(", ") : nil,
       items: [],
       providers_attempted_count: adapter_classes.size,
       providers_succeeded_count: 0,
