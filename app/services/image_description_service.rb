@@ -11,7 +11,7 @@ class ImageDescriptionService < ApplicationService
     description = provider_description
     raise Error, "Vision model returned no description" if description.blank?
     
-    description.split.first(12).join(" ")
+    JSON.parse(description)["queries"]
   end
 
   private
@@ -61,7 +61,7 @@ class ImageDescriptionService < ApplicationService
           content: [
             {
               type: "text",
-              text: "You are an assistant that extracts the primary product name for an e-commerce search query from an image. Output only the short, concise product name (1-3 words) that would be used to scrape a marketplace. Identify the specific brand and model if visible. Examples: If the image is black air jordan sneakers, output 'jordan sneakers'. If the image is a flathead screwdriver on a table, output 'flathead screwdriver'. Do not include colors, backgrounds, or full sentences. Respond ONLY with the search query text."
+              text: build_prompt
             },
             {
               type: "image_url",
@@ -78,11 +78,40 @@ class ImageDescriptionService < ApplicationService
   def normalize_content(content)
     case content
     when String
-      content.squish
+      content.strip.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/i, "").squish
     when Array
       content.filter_map { |entry| entry.is_a?(Hash) ? entry["text"] : nil }.join(" ").squish
     else
       nil
     end
+  end
+
+  def build_prompt
+    <<~PROMPT
+      You are an e-commerce search query generator.
+
+      Your task is to analyze the product in the image and generate multiple diverse search queries that could be used to find similar items on online marketplaces.
+
+      Instructions:
+      - Identify product type, brand, model, color, and key attributes if visible
+      - Generate 5 different search queries
+      - Queries should vary in specificity (some detailed, some generic)
+      - Include variations with and without brand/model
+      - Include natural phrasing used in marketplaces
+      - Queries should be up to 4 words long
+      - Include color in some queries but only one color per query
+      - Avoid full sentences
+
+      Output format (JSON only):
+      {
+        "queries": [
+          "query 1",
+          "query 2",
+          "query 3",
+          "query 4",
+          "query 5"
+        ]
+      }
+    PROMPT
   end
 end
